@@ -204,6 +204,26 @@ describe('utils', () => {
         });
       });
 
+      it('replace array with plain object', () => {
+        const merged = merge(
+          { selector: ['K1', 'K2'] },
+          { selector: { a: 1 } },
+        );
+        expect(Array.isArray(merged.selector)).toBe(false);
+        expect(merged).toEqual({
+          selector: { a: 1 },
+        });
+
+        const mergedWithEmpty = merge(
+          { selector: ['K1', 'K2'] },
+          { selector: {} },
+        );
+        expect(Array.isArray(mergedWithEmpty.selector)).toBe(false);
+        expect(mergedWithEmpty).toEqual({
+          selector: {},
+        });
+      });
+
       it('shallow copy', () => {
         const ori = {
           list: [
