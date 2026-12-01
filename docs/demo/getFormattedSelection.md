@@ -30,11 +30,11 @@ function getFormattedSelection(
 
 Each edge of the selection is placed by the first rule that applies:
 
-| Rule                                                                        | `originStr` | Caret | `targetStr` | Result |
-| --------------------------------------------------------------------------- | ----------- | ----- | ----------- | ------ |
-| Keep it after the same text before it                                       | `5`         | 1     | `5%`        | 1      |
-| Keep it before the same text after it                                       | `AbC`       | 2     | `ABC`       | 2      |
-| Place it after the character before it, searched from its previous position | `9$ `       | 1     | `$ 9`       | 3      |
-| Move it to the end when that character is gone                              | `abc`       | 1     | `xyz`       | 3      |
+| Rule                                                                                  | `originStr` | Caret | `targetStr` | Result |
+| ------------------------------------------------------------------------------------- | ----------- | ----- | ----------- | ------ |
+| Keep it after the same text before it                                                 | `5`         | 1     | `5%`        | 1      |
+| Keep it before the same text after it                                                 | `12,34`     | 3     | `1,234`     | 3      |
+| Place it after the characters before it, found in order and skipping the removed ones | `ABc-DE`    | 3     | `AB-CD-E`   | 4      |
+| Move it to the start when none of them is left                                        | `abc`       | 1     | `xyz`       | 0      |
 
-Offsets outside `originStr` are clamped, and the returned end is never before the start. The selection is not modified.
+Characters are compared ignoring case, since formatters often change it. Offsets outside `originStr` are clamped, and the returned end is never before the start. The selection is not modified.

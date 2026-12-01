@@ -23,20 +23,30 @@ describe('getFormattedSelection', () => {
     ).toEqual(caret(result));
   });
 
-  it('follows the character before the caret when both sides change', () => {
-    // `$ ` typed `9` before the prefix, then formatted as `$ 9`.
-    expect(getFormattedSelection('9$ ', caret(1), '$ 9')).toEqual(caret(3));
+  it.each<[string, string, number, string, number]>([
+    // `$ ` typed `9` before the prefix
+    ['a character typed before a prefix', '9$ ', 1, '$ 9', 3],
+    // `AB-DE` typed `c` after `B`
+    ['uppercase characters regrouped in pairs', 'ABc-DE', 3, 'AB-CD-E', 4],
+    // `AA-AA` typed `a` after the second `A`
+    ['repeated characters', 'AAa-AA', 3, 'AA-AA-A', 4],
+  ])(
+    'finds the characters before the caret in order when both sides change with %s',
+    (_, originStr, position, targetStr, result) => {
+      expect(
+        getFormattedSelection(originStr, caret(position), targetStr),
+      ).toEqual(caret(result));
+    },
+  );
+
+  it('skips characters removed by the formatter', () => {
+    expect(getFormattedSelection('AB11c-DE', caret(5), 'AB-CD-E')).toEqual(
+      caret(4),
+    );
   });
 
-  it('searches for the character before the caret from its previous position', () => {
-    // `$` is at index 0, before the search starts at index 1, so it is not found.
-    expect(getFormattedSelection('9$ ', caret(2), '$ 9')).toEqual(caret(3));
-    // `b` is still at index 1, where the search starts, so it is found.
-    expect(getFormattedSelection('abX', caret(2), 'ZbY')).toEqual(caret(2));
-  });
-
-  it('moves the caret to the end when the character before it is gone', () => {
-    expect(getFormattedSelection('abc', caret(1), 'xyz')).toEqual(caret(3));
+  it('moves the caret to the start when no character before it is left', () => {
+    expect(getFormattedSelection('abc', caret(1), 'xyz')).toEqual(caret(0));
   });
 
   it('adjusts each edge of a selection', () => {
