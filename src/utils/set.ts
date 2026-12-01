@@ -110,8 +110,12 @@ export function mergeWith<T extends object>(
           if (isArr) {
             // Array will always be override
             clone = set(clone, path, finalPrepareArray(originValue, value));
-          } else if (!originValue || typeof originValue !== 'object') {
-            // Init container if not exist
+          } else if (
+            !originValue ||
+            typeof originValue !== 'object' ||
+            Array.isArray(originValue)
+          ) {
+            // Init container if not exist, or replace an array which is not an object container
             clone = set(clone, path, createEmpty(value));
           }
 
