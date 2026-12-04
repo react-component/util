@@ -1,8 +1,13 @@
 /* eslint-disable class-methods-use-this */
 import React, { useEffect, useRef, useState } from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { spyElementPrototype } from '../src/test/domHook';
-import { getFocusNodeList, triggerFocus, useLockFocus } from '../src/Dom/focus';
+import {
+  getFocusNodeList,
+  lockFocus,
+  triggerFocus,
+  useLockFocus,
+} from '../src/Dom/focus';
 
 describe('focus', () => {
   beforeAll(() => {
@@ -57,6 +62,192 @@ describe('focus', () => {
 
     focusSpy.mockRestore();
     setSelectionRangeSpy.mockRestore();
+  });
+
+  describe('lockFocus Tab boundaries', () => {
+    const unlocks: VoidFunction[] = [];
+    const lock = (container: HTMLElement) => {
+      unlocks.push(lockFocus(container, String(unlocks.length)));
+    };
+    const tab = (shiftKey = false) =>
+      fireEvent.keyDown(document.activeElement, { key: 'Tab', shiftKey });
+
+    // JSDOM has no layout or native keyboard navigation.
+    const focusDocumentEdge = (backward = false) => {
+      const guard = (
+        backward
+          ? document.body.firstElementChild
+          : document.body.lastElementChild
+      ) as HTMLElement;
+      expect(guard.tabIndex).toBe(backward ? 1 : 0);
+      guard.focus();
+      expect(guard.isConnected).toBe(false);
+    };
+
+    beforeEach(() => {
+      jest
+        .spyOn(Element.prototype, 'getClientRects')
+        .mockReturnValue({ length: 1 } as DOMRectList);
+    });
+    afterEach(() => {
+      while (unlocks.length) unlocks.pop()();
+      jest.restoreAllMocks();
+    });
+
+    it.each([
+      ['buttons', '<button id="first">A</button><button id="last">B</button>'],
+      [
+        'mixed tab indexes',
+        '<button id="last" tabindex="0">A</button><button tabindex="2">B</button><button id="first" tabindex="1">C</button>',
+      ],
+      [
+        'equal tab indexes',
+        '<button tabindex="2">A</button><button id="first" tabindex="1">B</button><button tabindex="1">C</button><button id="last" tabindex="2">D</button>',
+      ],
+      [
+        'summary',
+        '<button id="first">A</button><details><summary id="last">More</summary></details>',
+      ],
+      [
+        'radio group at the end',
+        '<button id="first">A</button><input type="radio" checked name="g" id="last"><input type="radio" name="g">',
+      ],
+      [
+        'radio group at the start',
+        '<input type="radio" name="g"><input type="radio" checked name="g" id="first"><button id="last">B</button>',
+      ],
+    ])('wraps to the sequential endpoints for %s', (_, markup) => {
+      const { container } = render(<div />);
+      container.firstElementChild.innerHTML = markup;
+      lock(container);
+      const first = container.querySelector<HTMLElement>('#first');
+      const last = container.querySelector<HTMLElement>('#last');
+
+      first.focus();
+      expect(tab()).toBe(true);
+      last.focus(); // Simulate a native move within the lock.
+      expect(document.activeElement).toBe(last);
+
+      const focusSpy = jest.spyOn(first, 'focus');
+      expect(tab()).toBe(true);
+      focusDocumentEdge();
+      expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+      expect(document.activeElement).toBe(first);
+
+      expect(tab(true)).toBe(true);
+      focusDocumentEdge(true);
+      expect(document.activeElement).toBe(last);
+    });
+
+    it('continues past an outside tab stop interleaved with the locked stops', () => {
+      const { container } = render(
+        <>
+          <section>
+            <button tabIndex={1}>A</button>
+            <button tabIndex={3}>C</button>
+          </section>
+          <button tabIndex={2}>B</button>
+        </>,
+      );
+      const [first, last, outside] = container.querySelectorAll('button');
+      lock(container.querySelector('section'));
+      first.focus();
+      tab();
+      outside.focus();
+      expect(document.activeElement).toBe(last);
+      tab(true);
+      outside.focus();
+      expect(document.activeElement).toBe(first);
+    });
+
+    function renderStoppedTab() {
+      const { container } = render(
+        <>
+          <section onKeyDown={event => event.stopPropagation()}>
+            <button>First</button>
+            <button>Last</button>
+          </section>
+          <button>Outside</button>
+        </>,
+      );
+      const [first, last, outside] = container.querySelectorAll('button');
+      lock(container.querySelector('section'));
+      last.focus();
+      return { first, last, outside };
+    }
+
+    it('wraps when a child stops propagation without canceling Tab', () => {
+      const { first, last, outside } = renderStoppedTab();
+      expect(tab()).toBe(true);
+      outside.focus();
+      expect(document.activeElement).toBe(first);
+      expect(tab(true)).toBe(true);
+      focusDocumentEdge(true);
+      expect(document.activeElement).toBe(last);
+    });
+
+    it('keeps focus restoration independent of a canceled Tab', () => {
+      const { last, outside } = renderStoppedTab();
+      let focusDuringKeyDown: Element | null = null;
+      last.addEventListener(
+        'keydown',
+        event => {
+          outside.focus();
+          focusDuringKeyDown = document.activeElement;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      expect(tab()).toBe(false);
+      expect(focusDuringKeyDown).toBe(last);
+      outside.focus();
+      expect(document.activeElement).toBe(last);
+    });
+
+    it('respects canceled, composing and non-Tab key events', async () => {
+      const { container } = render(
+        <button
+          onKeyDown={event => {
+            if (event.shiftKey) event.preventDefault();
+          }}
+        >
+          Only
+        </button>,
+      );
+      lock(container);
+      const button = container.querySelector('button');
+      const count = document.body.childElementCount;
+      expect(tab(true)).toBe(false);
+      button.addEventListener('keydown', event => event.preventDefault(), {
+        once: true,
+      });
+      expect(tab()).toBe(false);
+      await waitFor(() => expect(document.body.childElementCount).toBe(count));
+      fireEvent.keyDown(button, { key: 'Tab', isComposing: true });
+      fireEvent.keyDown(button, { key: 'ArrowDown' });
+      expect(document.body.childElementCount).toBe(count);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('cleans up a pending Tab when a nested lock closes or navigation never runs', async () => {
+      const outer = render(<button>Outer</button>);
+      const inner = render(<button>Inner</button>);
+      const count = document.body.childElementCount;
+      lock(outer.container);
+      lock(inner.container);
+      tab();
+      focusDocumentEdge();
+      expect(document.activeElement).toBe(inner.container.firstElementChild);
+      tab();
+      unlocks.pop()();
+      focusDocumentEdge();
+      expect(document.activeElement).toBe(outer.container.firstElementChild);
+      tab();
+      await waitFor(() => expect(document.body.childElementCount).toBe(count));
+      tab();
+      unlocks.pop()();
+      expect(document.body.childElementCount).toBe(count);
+    });
   });
 
   describe('useLockFocus', () => {
@@ -160,7 +351,12 @@ describe('focus', () => {
       capturedIgnoreElement(ignoredButton);
     }
 
-    // Focus should be allowed on the ignored button
+    // Shift+Tab from the start of the lock can reach the preceding ignored button.
+    const focusContainer = getByTestId('focus-container');
+    focusContainer.focus();
+    expect(
+      fireEvent.keyDown(focusContainer, { key: 'Tab', shiftKey: true }),
+    ).toBe(true);
     ignoredButton.focus();
     expect(document.activeElement).toBe(ignoredButton);
   });
