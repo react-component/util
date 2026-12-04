@@ -165,6 +165,38 @@ describe('focus', () => {
       },
     );
 
+    it.each([
+      { tabIndexes: [0, 2, 1], firstIndex: 2, lastIndex: 0 },
+      { tabIndexes: [2, 1, 1], firstIndex: 1, lastIndex: 0 },
+      { tabIndexes: [2, 2, 1], firstIndex: 2, lastIndex: 1 },
+    ])(
+      'wraps only at the sequential Tab boundaries for $tabIndexes',
+      ({ tabIndexes, firstIndex, lastIndex }) => {
+        const { first, middle, last, unlock } = renderLock('tab-order');
+        const buttons = [first, middle, last];
+        try {
+          buttons.forEach((button, index) => {
+            button.tabIndex = tabIndexes[index];
+          });
+          const start = buttons[firstIndex];
+          const end = buttons[lastIndex];
+          const tab = { key: 'Tab' };
+          const shiftTab = { ...tab, shiftKey: true };
+
+          start.focus();
+          expect(fireEvent.keyDown(start, tab)).toBe(true);
+          expect(fireEvent.keyDown(start, shiftTab)).toBe(false);
+          expect(document.activeElement).toBe(end);
+
+          expect(fireEvent.keyDown(end, shiftTab)).toBe(true);
+          expect(fireEvent.keyDown(end, tab)).toBe(false);
+          expect(document.activeElement).toBe(start);
+        } finally {
+          unlock();
+        }
+      },
+    );
+
     it.each(['composing', 'prevented', 'other key'])(
       'does not handle %s events',
       kind => {

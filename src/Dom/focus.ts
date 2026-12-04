@@ -162,11 +162,19 @@ function syncFocus() {
   }
 }
 
+function getTabOrder(element: HTMLElement) {
+  const { tabIndex } = element;
+  return tabIndex > 0 ? tabIndex : Number.MAX_SAFE_INTEGER;
+}
+
 function onWindowKeyDown(e: KeyboardEvent) {
   if (e.key === 'Tab' && !e.isComposing && !e.defaultPrevented) {
     const { activeElement } = document;
     const lastElement = getLastElement();
-    const focusableList = getFocusNodeList(lastElement);
+    // Positive tab indexes come first. Stable sorting keeps ties in DOM order.
+    const focusableList = getFocusNodeList(lastElement).sort(
+      (a, b) => getTabOrder(a) - getTabOrder(b),
+    );
     const last = focusableList[focusableList.length - 1];
     let nextElement: HTMLElement | undefined;
 
