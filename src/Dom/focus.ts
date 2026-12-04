@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DependencyList } from 'react';
+import { tabbable } from 'tabbable';
 import isVisible from './isVisible';
 import useId from '../hooks/useId';
 
@@ -135,21 +136,47 @@ function isIgnoredElement(element: Element | null): boolean {
   return false;
 }
 
-function hasFocus(element: HTMLElement) {
-  const { activeElement } = document;
-  return element === activeElement || element.contains(activeElement);
+let tabGuard: HTMLSpanElement | null = null;
+let guardTimer: number;
+
+function removeTabGuard() {
+  if (tabGuard) {
+    window.clearTimeout(guardTimer);
+    tabGuard.remove();
+    tabGuard = null;
+  }
 }
 
 function syncFocus() {
   const lastElement = getLastElement();
   const { activeElement } = document;
 
+  const guard = tabGuard;
+  removeTabGuard();
+
   // If current focus is on an ignored element, don't force it back
-  if (isIgnoredElement(activeElement as HTMLElement)) {
+  if (activeElement !== guard && isIgnoredElement(activeElement)) {
     return;
   }
 
-  if (lastElement && !hasFocus(lastElement)) {
+  if (
+    lastElement &&
+    (activeElement === guard || !lastElement.contains(activeElement))
+  ) {
+    if (guard) {
+      // At the document edge, wrap within the lock. An outside stop can also
+      // occur between two locked stops when positive tab indexes are interleaved.
+      const scope = activeElement === guard ? lastElement : document.body;
+      const stops = tabbable(scope, { includeContainer: true });
+      if (guard.tabIndex > 0) stops.reverse();
+      const inside = (node: Element) => lastElement.contains(node);
+      const index = stops.indexOf(activeElement as HTMLElement);
+      const target = stops.slice(index + 1).find(inside) ?? stops.find(inside);
+      if (target) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
     const focusableList = getFocusNodeList(lastElement);
 
     const matchElement = focusableList.includes(lastFocusElement as HTMLElement)
@@ -162,37 +189,24 @@ function syncFocus() {
   }
 }
 
-function getTabOrder(element: HTMLElement) {
-  const { tabIndex } = element;
-  return tabIndex > 0 ? tabIndex : Number.MAX_SAFE_INTEGER;
-}
-
 function onWindowKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Tab' && !e.isComposing && !e.defaultPrevented) {
-    const { activeElement } = document;
-    const lastElement = getLastElement();
-    // Positive tab indexes come first. Stable sorting keeps ties in DOM order.
-    const focusableList = getFocusNodeList(lastElement).sort(
-      (a, b) => getTabOrder(a) - getTabOrder(b),
-    );
-    const last = focusableList[focusableList.length - 1];
-    let nextElement: HTMLElement | undefined;
+  if (e.key !== 'Tab' || e.isComposing || e.defaultPrevented) return;
 
-    if (e.shiftKey && activeElement === focusableList[0]) {
-      // Tab backward on first focusable element
-      nextElement = last;
-    } else if (!e.shiftKey && activeElement === last) {
-      // Tab forward on last focusable element
-      nextElement = focusableList[0];
-    }
-
-    // Tabbing into browser chrome does not dispatch focusin in the document.
-    if (nextElement) {
-      e.preventDefault();
-      lastFocusElement = nextElement;
-      nextElement.focus({ preventScroll: true });
-    }
+  removeTabGuard();
+  // Give native Tab navigation a document target before it reaches browser chrome.
+  const guard = document.createElement('span');
+  // A leading 1 precedes other positive tab stops. A trailing 0 follows all stops.
+  guard.tabIndex = e.shiftKey ? 1 : 0;
+  guard.style.cssText =
+    'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  if (e.shiftKey) {
+    document.body.prepend(guard);
+  } else {
+    document.body.append(guard);
   }
+  tabGuard = guard;
+  // Some key handlers suppress navigation without moving focus.
+  guardTimer = window.setTimeout(removeTabGuard, 0);
 }
 
 /**
@@ -223,6 +237,7 @@ export function lockFocus(element: HTMLElement, id: string): VoidFunction {
     idToElementMap.delete(id);
     ignoredElementMap.delete(id);
     if (focusElements.length === 0) {
+      removeTabGuard();
       window.removeEventListener('focusin', syncFocus);
       window.removeEventListener('keydown', onWindowKeyDown);
     }

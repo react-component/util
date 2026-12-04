@@ -42,7 +42,8 @@
   },
   "dependencies": {
     "is-mobile": "^5.0.0",
-    "react-is": "^19.2.7"
+    "react-is": "^19.2.7",
+    "tabbable": "^6.5.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
