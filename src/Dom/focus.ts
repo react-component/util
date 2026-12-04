@@ -136,13 +136,16 @@ function isIgnoredElement(element: Element | null): boolean {
   return false;
 }
 
-let tabGuard: HTMLSpanElement | null = null;
-let guardTimer: number;
+let tabGuard: {
+  element: HTMLSpanElement;
+  event: KeyboardEvent;
+  timer: number;
+} | null = null;
 
 function removeTabGuard() {
   if (tabGuard) {
-    window.clearTimeout(guardTimer);
-    tabGuard.remove();
+    window.clearTimeout(tabGuard.timer);
+    tabGuard.element.remove();
     tabGuard = null;
   }
 }
@@ -151,8 +154,12 @@ function syncFocus() {
   const lastElement = getLastElement();
   const { activeElement } = document;
 
-  const guard = tabGuard;
-  removeTabGuard();
+  // A handler can move focus itself while keydown is still being dispatched.
+  let guard: HTMLSpanElement | null = null;
+  if (tabGuard && tabGuard.event.eventPhase === Event.NONE) {
+    if (!tabGuard.event.defaultPrevented) guard = tabGuard.element;
+    removeTabGuard();
+  }
 
   // If current focus is on an ignored element, don't force it back
   if (activeElement !== guard && isIgnoredElement(activeElement)) {
@@ -204,9 +211,12 @@ function onWindowKeyDown(e: KeyboardEvent) {
   } else {
     document.body.append(guard);
   }
-  tabGuard = guard;
   // Some key handlers suppress navigation without moving focus.
-  guardTimer = window.setTimeout(removeTabGuard, 0);
+  tabGuard = {
+    element: guard,
+    event: e,
+    timer: window.setTimeout(removeTabGuard, 0),
+  };
 }
 
 /**
@@ -225,8 +235,8 @@ export function lockFocus(element: HTMLElement, id: string): VoidFunction {
 
     // Just add event since it will de-duplicate
     window.addEventListener('focusin', syncFocus);
-    // Let native and React handlers cancel Tab before enforcing the boundary.
-    window.addEventListener('keydown', onWindowKeyDown);
+    // Prepare the guard even when a child stops propagation.
+    window.addEventListener('keydown', onWindowKeyDown, true);
     syncFocus();
   }
 
@@ -239,7 +249,7 @@ export function lockFocus(element: HTMLElement, id: string): VoidFunction {
     if (focusElements.length === 0) {
       removeTabGuard();
       window.removeEventListener('focusin', syncFocus);
-      window.removeEventListener('keydown', onWindowKeyDown);
+      window.removeEventListener('keydown', onWindowKeyDown, true);
     }
   };
 }

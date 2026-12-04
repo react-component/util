@@ -160,7 +160,51 @@ describe('focus', () => {
       expect(document.activeElement).toBe(first);
     });
 
-    it('respects canceled, composing and non-Tab key events', () => {
+    function renderStoppedTab() {
+      const { container } = render(
+        <>
+          <section onKeyDown={event => event.stopPropagation()}>
+            <button>First</button>
+            <button>Last</button>
+          </section>
+          <button>Outside</button>
+        </>,
+      );
+      const [first, last, outside] = container.querySelectorAll('button');
+      lock(container.querySelector('section'));
+      last.focus();
+      return { first, last, outside };
+    }
+
+    it('wraps when a child stops propagation without canceling Tab', () => {
+      const { first, last, outside } = renderStoppedTab();
+      expect(tab()).toBe(true);
+      outside.focus();
+      expect(document.activeElement).toBe(first);
+      expect(tab(true)).toBe(true);
+      focusDocumentEdge(true);
+      expect(document.activeElement).toBe(last);
+    });
+
+    it('keeps focus restoration independent of a canceled Tab', () => {
+      const { last, outside } = renderStoppedTab();
+      let focusDuringKeyDown: Element | null = null;
+      last.addEventListener(
+        'keydown',
+        event => {
+          outside.focus();
+          focusDuringKeyDown = document.activeElement;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      expect(tab()).toBe(false);
+      expect(focusDuringKeyDown).toBe(last);
+      outside.focus();
+      expect(document.activeElement).toBe(last);
+    });
+
+    it('respects canceled, composing and non-Tab key events', async () => {
       const { container } = render(
         <button
           onKeyDown={event => {
@@ -178,6 +222,7 @@ describe('focus', () => {
         once: true,
       });
       expect(tab()).toBe(false);
+      await waitFor(() => expect(document.body.childElementCount).toBe(count));
       fireEvent.keyDown(button, { key: 'Tab', isComposing: true });
       fireEvent.keyDown(button, { key: 'ArrowDown' });
       expect(document.body.childElementCount).toBe(count);
