@@ -55,18 +55,18 @@ npm start
 
 ## API
 
-该包提供在 rc-component 和 Ant Design 包中复用的小型聚焦工具。优先导入公开入口；针对 DOM、React 或测试辅助能力，可使用子路径导入。
+该包提供在 rc-component 和 Ant Design 包中复用的小型聚焦工具。下表中的工具均可从 `@rc-component/util` 直接导入。
 
 | 范围         | 示例                                                                               |
 | ------------ | ---------------------------------------------------------------------------------- |
 | React hooks  | `useEvent`, `useLayoutEffect`, `useMergedState`, `useState` 辅助方法               |
-| React 工具   | `Children/toArray`, `composeRef`, `pickAttrs`, `Portal`                            |
-| DOM 工具     | `Dom/canUseDom`, `Dom/contains`, `Dom/dynamicCSS`, `Dom/focus`, `getScrollBarSize` |
+| React 工具   | `toArray`, `composeRef`, `pickAttrs`, `Portal`                            |
+| DOM 工具     | `canUseDom`, `contains`, `updateCSS`, `getFocusNodeList`, `getScrollBarSize` |
 | 异步辅助方法 | `raf`, `raf.cancel`                                                                |
 | 警告工具     | `warning`, `noteOnce`, `resetWarned`                                               |
-| 测试工具     | `test/domHook` 用于 DOM 原型 spy                                                   |
+| 测试工具     | `spyElementPrototype`, `spyElementPrototypes`                                                   |
 
-`docs/examples` 中的示例覆盖了常用的子路径辅助工具。
+`docs/examples` 中有常用工具的示例。
 
 ## 本地开发
 
