@@ -2,6 +2,22 @@ import KeyCode from '../src/KeyCode';
 import { createEvent } from '@testing-library/react';
 
 describe('KeyCode.isEditableTarget', () => {
+  it('recognizes editable targets from an iframe', () => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    try {
+      const doc = frame.contentDocument!;
+      for (const tag of ['input', 'div']) {
+        const target = doc.createElement(tag);
+        const event = createEvent.keyDown(target) as KeyboardEvent;
+        target.dispatchEvent(event);
+        expect(KeyCode.isEditableTarget(event)).toBe(tag === 'input');
+      }
+    } finally {
+      frame.remove();
+    }
+  });
+
   it('check editable target', () => {
     const eleList = [
       {

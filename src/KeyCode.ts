@@ -521,7 +521,10 @@ const KeyCode = {
   isEditableTarget: function isEditableTarget(e: KeyboardEvent) {
     const target = e.target;
 
-    if (!(target instanceof HTMLElement)) {
+    const ElementClass =
+      (target as Node | null)?.ownerDocument?.defaultView?.HTMLElement ??
+      HTMLElement;
+    if (!(target instanceof ElementClass)) {
       return false;
     }
 
