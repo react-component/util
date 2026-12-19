@@ -6,7 +6,9 @@ function getRoot(ele: Node) {
  * Check if is in shadowRoot
  */
 export function inShadow(ele: Node) {
-  return getRoot(ele) instanceof ShadowRoot;
+  const root = getRoot(ele);
+  // ShadowRoot constructors differ between windows.
+  return root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
 }
 
 /**
