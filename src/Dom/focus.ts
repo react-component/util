@@ -80,7 +80,8 @@ export function triggerFocus(
   if (
     cursor &&
     (element instanceof HTMLInputElement ||
-      element instanceof HTMLTextAreaElement)
+      element instanceof HTMLTextAreaElement) &&
+    element.selectionStart !== null
   ) {
     const len = element.value.length;
 
