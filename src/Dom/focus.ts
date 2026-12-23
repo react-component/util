@@ -36,8 +36,11 @@ function focusable(node: HTMLElement, includePositive = false): boolean {
       tabIndex = 0;
     }
 
-    // Block focusable if disabled
-    if (isFocusableElement && (node as DisabledElement).disabled) {
+    // A disabled fieldset can disable a control without setting its disabled property.
+    if (
+      isFocusableElement &&
+      ((node as DisabledElement).disabled || node.matches(':disabled'))
+    ) {
       tabIndex = null;
     }
 
