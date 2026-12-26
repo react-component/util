@@ -66,3 +66,4 @@ export { spyElementPrototype, spyElementPrototypes } from './test/domHook';
 export { default as Portal } from './Portal';
 export type { PortalProps, PortalRef } from './Portal';
 export type { GetContainer } from './PortalWrapper';
+export { default as getDecimal } from './getDecimal';
