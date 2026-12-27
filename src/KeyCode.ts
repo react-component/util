@@ -519,9 +519,13 @@ const KeyCode = {
   },
 
   isEditableTarget: function isEditableTarget(e: KeyboardEvent) {
-    const target = e.target;
+    const target = e.target as HTMLElement | null;
 
-    if (!(target instanceof HTMLElement)) {
+    // Adopted elements keep the prototype of the window that created them.
+    if (
+      target?.nodeType !== Node.ELEMENT_NODE ||
+      target.namespaceURI !== 'http://www.w3.org/1999/xhtml'
+    ) {
       return false;
     }
 
