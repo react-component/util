@@ -34,6 +34,19 @@ describe('focus', () => {
     expect(tabFocusList).toHaveLength(5);
   });
 
+  it('skips controls disabled by a fieldset but keeps its first legend interactive', () => {
+    const div = document.createElement('div');
+    div.innerHTML = [
+      '<fieldset disabled>',
+      '<legend><button>Enable</button></legend>',
+      '<input tabindex="0" />',
+      '<button>Save</button>',
+      '</fieldset>',
+    ].join('');
+
+    expect(getFocusNodeList(div)).toEqual([div.querySelector('button')]);
+  });
+
   it('triggerFocus should set cursor position for textarea', () => {
     const textarea = document.createElement('textarea');
     textarea.value = 'test content';
