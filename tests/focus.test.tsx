@@ -59,6 +59,25 @@ describe('focus', () => {
     setSelectionRangeSpy.mockRestore();
   });
 
+  it('focuses a number input without trying to select its value', () => {
+    const { getByRole } = render(<input type="number" defaultValue={42} />);
+    const input = getByRole('spinbutton');
+
+    triggerFocus(input, { cursor: 'all' });
+
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('selects text in a text input', () => {
+    const input = document.createElement('input');
+    input.value = 'test';
+
+    triggerFocus(input, { cursor: 'all' });
+
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(4);
+  });
+
   describe('useLockFocus', () => {
     const TestComponent: React.FC<{ lock: boolean }> = ({ lock }) => {
       const elementRef = useRef<HTMLDivElement>(null);
