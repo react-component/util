@@ -1,8 +1,8 @@
 const attributes = `accept acceptCharset accessKey action allowFullScreen allowTransparency
-    alt async autoComplete autoFocus autoPlay capture cellPadding cellSpacing challenge
+    alt async autoCapitalize autoComplete autoCorrect autoFocus autoPlay capture cellPadding cellSpacing challenge
     charSet checked classID className colSpan cols content contentEditable contextMenu
     controls coords crossOrigin data dateTime default defer dir disabled download draggable
-    encType form formAction formEncType formMethod formNoValidate formTarget frameBorder
+    encType enterKeyHint form formAction formEncType formMethod formNoValidate formTarget frameBorder
     headers height hidden high href hrefLang htmlFor httpEquiv icon id inputMode integrity
     is keyParams keyType kind label lang list loop low manifest marginHeight marginWidth max maxLength media
     mediaGroup method min minLength multiple muted name noValidate nonce open

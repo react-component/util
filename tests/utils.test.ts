@@ -341,6 +341,19 @@ describe('utils', () => {
       });
     });
 
+    it('forwards virtual keyboard hints only when attributes are enabled', () => {
+      const hints = {
+        autoCapitalize: 'none',
+        autoCorrect: 'off',
+        enterKeyHint: 'search',
+        inputMode: 'search',
+      };
+
+      expect(pickAttrs(hints)).toEqual(hints);
+      expect(pickAttrs(hints, { attr: true })).toEqual(hints);
+      expect(pickAttrs(hints, true)).toEqual({});
+    });
+
     it('forwards every React DOM event handler', () => {
       const dts = readFileSync(
         join(
