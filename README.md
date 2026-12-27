@@ -55,18 +55,18 @@ Then open `http://localhost:8000`.
 
 ## API
 
-The package exposes small, focused helpers used across rc-component and Ant Design packages. Import the public entry when possible, and use subpath imports for specialized DOM, React, or test helpers.
+The package exposes small, focused helpers used across rc-component and Ant Design packages. The helpers below are available directly from `@rc-component/util`.
 
 | Area            | Examples                                                                           |
 | --------------- | ---------------------------------------------------------------------------------- |
 | React hooks     | `useEvent`, `useLayoutEffect`, `useMergedState`, `useState` helpers                |
-| React utilities | `Children/toArray`, `composeRef`, `pickAttrs`, `Portal`                            |
-| DOM utilities   | `Dom/canUseDom`, `Dom/contains`, `Dom/dynamicCSS`, `Dom/focus`, `getScrollBarSize` |
+| React utilities | `toArray`, `composeRef`, `pickAttrs`, `Portal`                            |
+| DOM utilities   | `canUseDom`, `contains`, `updateCSS`, `getFocusNodeList`, `getScrollBarSize` |
 | Async helpers   | `raf`, `raf.cancel`                                                                |
 | Warnings        | `warning`, `noteOnce`, `resetWarned`                                               |
-| Tests           | `test/domHook` for DOM prototype spies                                             |
+| Tests           | `spyElementPrototype`, `spyElementPrototypes`                                             |
 
-Examples in `docs/examples` cover the commonly used subpath helpers.
+See `docs/examples` for examples of common helpers.
 
 ## Development
 
