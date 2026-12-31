@@ -180,7 +180,7 @@ function syncFocus() {
       const index = stops.indexOf(activeElement as HTMLElement);
       const target = stops.slice(index + 1).find(inside) ?? stops.find(inside);
       if (target) {
-        target.focus({ preventScroll: true });
+        target.focus();
         return;
       }
     }

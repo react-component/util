@@ -128,10 +128,8 @@ describe('focus', () => {
       last.focus(); // Simulate a native move within the lock.
       expect(document.activeElement).toBe(last);
 
-      const focusSpy = jest.spyOn(first, 'focus');
       expect(tab()).toBe(true);
       focusDocumentEdge();
-      expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
       expect(document.activeElement).toBe(first);
 
       expect(tab(true)).toBe(true);
